@@ -247,6 +247,7 @@ body.fsopen::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.35);
       <div class="fg"><span class="flabel">ช่วงวันที่</span><select id="dFrom" aria-label="วันเริ่มต้น"></select><span class="mut">ถึง</span><select id="dTo" aria-label="วันสิ้นสุด"></select></div>
       <div class="fg"><span class="flabel">Last Month</span><div class="pills" id="fLM"></div></div>
       <div class="fg" id="fgKpi"><span class="flabel">ข้อมูล</span><div class="pills" id="fKpi"></div></div>
+      <div class="fg" id="fgTD"><span class="flabel">ฐานวัน Target</span><div class="pills" id="fTD"></div></div>
     </div>
   </section>
   <nav class="tabs" role="tablist">
@@ -459,7 +460,7 @@ function applyMonth(k){ DATA=ALL[k]; prepMonth(DATA); st_m=k;
   set(".mN",MN); set(".mL",LMN); set(".mX",NMN); set(".mD",MONTH_DAYS); }
 let st_m; applyMonth(MKEYS[MKEYS.length-1]);
 
-const st = { kpi:"c", region:null, area:null, shop:null, type:null, from:1, to:MAXD, lm:"full", tab:"perf", qShop:"", qStaff:"", pos:"",
+const st = { td:null, kpi:"c", region:null, area:null, shop:null, type:null, from:1, to:MAXD, lm:"full", tab:"perf", qShop:"", qStaff:"", pos:"",
   sortShop:{k:null,d:1}, sortStaff:{k:"rrAch",d:-1} };
 
 /* ---------- helpers ---------- */
@@ -479,15 +480,15 @@ function metrics(list){
     T+=isR?(s.tr||0):s.tg; A+=sum(s[ka]||[],f,t); R+= s.ro? sum(s.ro,f,rTo()):0; po+=s.po||0; pn+=s.pn||0;
     L+= st.lm==="full"? sum(s[kl]||[],1,LMD) : sum(s[kl]||[],f,Math.min(t,LMD));
   }
-  const RR = A/dd*MONTH_DAYS;
-  const mom = L? (st.lm==="full"? RR/L-1 : A/L-1) : null;
-  return {T,A,R,ach:T?A/T:null,gap:A-T,po,pn,RR,rrAch:T?RR/T:null,gapRR:RR-T,mom,L,gapL:A-L,avg:A/dd,need:(MONTH_DAYS-t)>0?Math.max(0,T-A)/(MONTH_DAYS-t):null};
+  const RR = A/dd*TD(), RRm = A/dd*MONTH_DAYS;
+  const mom = L? (st.lm==="full"? RRm/L-1 : A/L-1) : null;
+  return {T,A,R,ach:T?A/T:null,gap:A-T,po,pn,RR,rrAch:T?RR/T:null,gapRR:RR-T,mom,L,gapL:A-L,avg:A/dd,need:(TD()-t)>0?Math.max(0,T-A)/(TD()-t):null};
 }
 
 /* Achievement color: fixed bands anchored at 100% · pace=true → %ACH ÷ Time Use */
 const ACH_BANDS=[[2,"var(--ach-blue)","≥ 200%"],[1.2,"var(--ach-g2)","120–199%"],[1,"var(--ach-g1)","100–119%"],[.9,"var(--ach-y)","90–99%"],[.7,"var(--ach-o)","70–89%"],[-Infinity,"var(--ach-r)","< 70%"]];
 function achColor(v,pace){ if(v==null||!isFinite(v)) return "";
-  const r= pace? v/Math.max(1e-9,days()/MONTH_DAYS) : v;
+  const r= pace? v/Math.max(1e-9,Math.min(1,days()/TD())) : v;
   return "background:"+ACH_BANDS.find(b=>r>=b[0])[1]; }
 function achLegend(){ return `<span class="achkey">สี %Ach : ${ACH_BANDS.map(b=>`<i style="background:${b[1]}"></i>${b[2]}`).join(" ")}</span> · ใช้ค่า %Ach ตรงๆ`; }
 function heat(v,min,max){
@@ -498,6 +499,7 @@ function heat(v,min,max){
   return `background:hsl(${h.toFixed(0)} ${cs.getPropertyValue("--heat-s")} ${cs.getPropertyValue("--heat-l")})`;
 }
 
+const TD=()=>(st.td&&st.td<MONTH_DAYS)?st.td:MONTH_DAYS;
 function filteredShops(ignoreArea){
   return DATA.shops.filter(s=>(!st.region||s.r===st.region)&&(ignoreArea||!st.area||s.a===st.area)&&(!st.type||s.t===st.type)&&(!st.shop||s.c===st.shop));
 }
@@ -521,8 +523,9 @@ function renderFilters(){
   fgKpi.hidden=!(st.tab==="perf"||st.tab==="staff"||st.tab==="w8");
   pills(fLM,[["full",`${LMN} ทั้งเดือน`],["same",`${LMN} วันเดียวกัน`]],st.lm,v=>{st.lm=v; render();});
   lblRange.textContent = `${st.from}–${st.to} ${MN} 26`+(RMAXD<st.to?` (Register ถึง ${RMAXD} ${MN})`:"");
-  lblTime.textContent = pct(days()/MONTH_DAYS);
-  const rem=MONTH_DAYS-st.to; lblRemain.textContent = rem>1? `${rem} วัน (${st.to+1}–${MONTH_DAYS} ${MN})` : rem===1? `1 วัน (${MONTH_DAYS} ${MN})` : "สิ้นเดือน";
+  lblTime.textContent = pct(Math.min(1,days()/TD()))+(st.td?` (ฐาน ${TD()} วัน)`:"");
+  const TDv=TD(), rem=TDv-st.to; lblRemain.textContent = rem>1? `${rem} วัน (${st.to+1}–${TDv} ${MN})` : rem===1? `1 วัน (${TDv} ${MN})` : (TDv<MONTH_DAYS?`ครบ ${TDv} ${MN} แล้ว`:"สิ้นเดือน");
+  pills(fTD,[[null,`${MONTH_DAYS} วัน (ทั้งเดือน)`],["25","25 วัน (ถึง 25 "+MN+")"]],st.td?String(st.td):null,v=>{ st.td=v?Number(v):null; render(); });
   lblLM.textContent = st.lm==="full" ? `1–${LMD} ${LMN} 26` : `${st.from}–${Math.min(st.to,LMD)} ${LMN} 26`;
 }
 const opt = (n)=>`<option value="${n}">${n} ${MN}</option>`;
@@ -535,7 +538,7 @@ dFrom.onchange=()=>{ st.from=+dFrom.value; if(st.from>st.to){st.to=st.from; dTo.
 dTo.onchange=()=>{ st.to=+dTo.value; if(st.to<st.from){st.from=st.to; dFrom.value=st.from;} render(); };
 fArea.onchange=()=>{ st.area=fArea.value||null; render(); };
 fShop.onchange=()=>{ st.shop=fShop.value||null; render(); };
-btnReset.onclick=()=>{ st.fcType=null; st.qFocus=""; st.qFocus2=""; if(window.qFocus){ qFocus.value=""; qFocus2.value=""; } Object.assign(st,{kpi:"c",sortStaff:{k:"rrAch",d:-1},region:null,area:null,shop:null,type:null,from:1,to:MAXD,lm:"full",qShop:"",qStaff:"",pos:""});
+btnReset.onclick=()=>{ st.fcType=null; st.qFocus=""; st.qFocus2=""; if(window.qFocus){ qFocus.value=""; qFocus2.value=""; } Object.assign(st,{td:null,kpi:"c",sortStaff:{k:"rrAch",d:-1},region:null,area:null,shop:null,type:null,from:1,to:MAXD,lm:"full",qShop:"",qStaff:"",pos:""});
   dFrom.value=1; dTo.value=MAXD; qShop.value=""; qStaff.value=""; fPos.value=""; setNoSale(false); render(); };
 
 /* ---------- tables ---------- */
@@ -617,9 +620,9 @@ function setNoSale(v){ st.noSale=v; btnNS.classList.toggle("on",v); btnNS.setAtt
 btnNS.onclick=()=>{ setNoSale(!st.noSale); render(); };
 function staffMetrics(p){
   const isR=st.kpi==="r", t=isR?rTo():st.to, dd=Math.max(1,t-st.from+1);
-  const A=sum((isR?p.ro:p.co)||[],st.from,t), T=(isR||DATA._noT)?NaN:p.tg, RR=A/dd*MONTH_DAYS, lm=(isR?p.rp:p.cp)||[];
+  const A=sum((isR?p.ro:p.co)||[],st.from,t), T=(isR||DATA._noT)?NaN:p.tg, RR=A/dd*TD(), lm=(isR?p.rp:p.cp)||[];
   const L= st.lm==="full"? sum(lm,1,LMD) : sum(lm,st.from,Math.min(t,LMD));
-  return {T,A,ach:T?A/T:null,gap:A-T,RR,rrAch:T?RR/T:null,L,mom:L?(st.lm==="full"?RR/L-1:A/L-1):null,avg:A/dd,
+  return {T,A,ach:T?A/T:null,gap:A-T,RR,rrAch:T?RR/T:null,L,mom:L?(st.lm==="full"?(A/dd*MONTH_DAYS)/L-1:A/L-1):null,avg:A/dd,
     reg:sum(p.ro||[],st.from,rTo()),po:p.po||0,pn:p.pn||0};
 }
 function renderStaff(){
@@ -1125,7 +1128,7 @@ function renderType(){
     const rows=areas.map(a=>{ const l=list.filter(s=>s.a===a); const T=l.reduce((x,s)=>x+tg(s),0), A=l.reduce((x,s)=>x+val(s),0); return {a,r:l[0].r,T,A,ach:T?A/T:null,gap:A-T}; });
     const ach=rows.map(r=>r.ach).filter(isFinite), lo=Math.min(...ach), hi=Math.max(...ach);
     const T=rows.reduce((x,r)=>x+r.T,0), A=rows.reduce((x,r)=>x+r.A,0);
-    return `<div class="card tycard"><div class="tyhead"><div><h3>${title(m,g)}</h3><div class="meta">Data : <b>${st.from}–${st.to} ${MN} 26</b> · Time Use : <b>${pct(days()/MONTH_DAYS)}</b></div></div>${badge[g]}</div>
+    return `<div class="card tycard"><div class="tyhead"><div><h3>${title(m,g)}</h3><div class="meta">Data : <b>${st.from}–${st.to} ${MN} 26</b> · Time Use : <b>${pct(Math.min(1,days()/TD()))}</b></div></div>${badge[g]}</div>
       <div class="tscroll"><table><thead><tr><th style="text-align:left">AREA</th><th>REGION</th><th class="g">TARGET</th><th>Actual</th><th>%ACH</th><th>GAP</th></tr></thead><tbody>${
         rows.map(r=>`<tr><td class="l name">${esc(r.a)}</td><td class="c">${r.r}</td><td class="g">${fmt(r.T)}</td><td>${fmt(r.A)}</td><td style="${r.T?achColor(r.ach,false):""}">${pct(r.ach)}</td><td>${negOnly(r.gap,fmt(r.gap))}</td></tr>`).join("")||`<tr><td colspan="6" class="c mut">ไม่มีสาขาในตัวกรองนี้</td></tr>`
       }</tbody><tfoot><tr><td></td><td class="c">Total</td><td class="g">${fmt(T)}</td><td>${fmt(A)}</td><td>${pct(T?A/T:null)}</td><td>${negOnly(A-T,fmt(A-T))}</td></tr></tfoot></table></div></div>`;
