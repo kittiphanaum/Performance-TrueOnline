@@ -525,7 +525,7 @@ function renderFilters(){
   lblRange.textContent = `${st.from}–${st.to} ${MN} 26`+(RMAXD<st.to?` (Register ถึง ${RMAXD} ${MN})`:"");
   lblTime.textContent = pct(Math.min(1,days()/TD()))+(st.td?` (ฐาน ${TD()} วัน)`:"");
   const TDv=TD(), rem=TDv-st.to; lblRemain.textContent = rem>1? `${rem} วัน (${st.to+1}–${TDv} ${MN})` : rem===1? `1 วัน (${TDv} ${MN})` : (TDv<MONTH_DAYS?`ครบ ${TDv} ${MN} แล้ว`:"สิ้นเดือน");
-  pills(fTD,[[null,`${MONTH_DAYS} วัน (ทั้งเดือน)`],["25","25 วัน (ถึง 25 "+MN+")"]],st.td?String(st.td):null,v=>{ st.td=v?Number(v):null; render(); });
+  pills(fTD,[[null,`${MONTH_DAYS} วัน (ทั้งเดือน)`],["30","30 วัน (ถึง 30 "+MN+")"],["25","25 วัน (ถึง 25 "+MN+")"]].filter(x=>!x[0]||Number(x[0])<MONTH_DAYS),st.td?String(st.td):null,v=>{ st.td=v?Number(v):null; render(); });
   lblLM.textContent = st.lm==="full" ? `1–${LMD} ${LMN} 26` : `${st.from}–${Math.min(st.to,LMD)} ${LMN} 26`;
 }
 const opt = (n)=>`<option value="${n}">${n} ${MN}</option>`;
@@ -1043,17 +1043,22 @@ function renderWOWMulti(){
   const val=(list,k)=>{ let t=0; for(const s of list) for(const d of wds) t+=dayVal(s,key,k.days[d]); return t; };
   const base=DATA.shops.filter(s=>(!st.type||s.t===st.type)&&(!st.shop||s.c===st.shop));
   const ab=filteredShops(true), areas=[...new Set(ab.map(s=>s.a))];
+  const PW=WEEKS[ai-1], pwd=PW?[0,1,2,3,4,5,6].filter(d=>PW.days[d]!=null&&(key!=="r"||PW.days[d]<SER._rn)):[], rem=7-wds.length;
+  const full=list=>{ let t=0; if(PW) for(const s of list) for(const d of pwd) t+=dayVal(s,key,PW.days[d]); return t; };
+  const needCell=list=>{ if(!PW) return `<td class="g mut">-</td>`; const F=full(list), cur=val(list,A), nd=F-cur;
+    if(nd<=0) return `<td class="g pos" title="W${PW.w} ทั้ง Week = ${fmt(F)}">✓ เกินแล้ว ${fmt(-nd)}</td>`;
+    return `<td class="g" title="W${PW.w} ทั้ง Week = ${fmt(F)} · W${A.w} ทำได้ ${fmt(cur)}"><b class="neg" style="font-style:normal">${fmt(nd)}</b>${rem>0?`<small class="mut" style="display:block">${(nd/rem).toFixed(1)}/วัน · เหลือ ${rem} วัน</small>`:`<small class="mut" style="display:block">ครบ Week แล้ว</small>`}</td>`; };
   const row=(label,sub,list,cls="")=>{ const v=wk.map(k=>val(list,k)); const n=v.length, last=v[n-1], prev=v[n-2];
     const prior=v.slice(0,-1), avg=prior.length? prior.reduce((a,b)=>a+b,0)/prior.length : null;
     const pP=prev? last/prev-1 : null, pA=avg? last/avg-1 : null, mx=Math.max(...v);
     return `<tr class="${cls}"><td class="l name">${label}</td><td class="c">${sub}</td>${v.map((x,i)=>`<td class="${i===n-1?"g":""}" style="${x===mx&&mx>0?"font-weight:700":""}">${fmt(x)}</td>`).join("")}
-      <td class="g">${(last/Math.max(1,wds.length)).toFixed(1)}</td><td>${sgn(pP,plusP(pP))}</td><td>${sgn(pA,plusP(pA))}</td></tr>`; };
+      <td class="g">${(last/Math.max(1,wds.length)).toFixed(1)}</td><td>${sgn(pP,plusP(pP))}</td><td>${sgn(pA,plusP(pA))}</td>${needCell(list)}</tr>`; };
   const head=`<tr><th style="text-align:left">REGION / AREA</th><th>REGION</th>${wk.map((k,i)=>`<th class="${i===wk.length-1?"g hot":""}">W${k.w}<small style="display:block;font-weight:400;opacity:.85">${fmtD(dayAt(k.days[wds[0]]))}–${fmtD(dayAt(k.days[wds[wds.length-1]]))}</small></th>`).join("")}
-    <th class="g">เฉลี่ย/วัน<br>W${A.w}</th><th>vs Week<br>ก่อนหน้า</th><th>vs เฉลี่ย<br>${Math.max(0,wk.length-1)} Week ก่อน</th></tr>`;
-  const sep=(t)=>`<tr><td colspan="${wk.length+5}" class="l mut" style="background:var(--surface2);font-weight:600">${t}</td></tr>`;
+    <th class="g">เฉลี่ย/วัน<br>W${A.w}</th><th>vs Week<br>ก่อนหน้า</th><th>vs เฉลี่ย<br>${Math.max(0,wk.length-1)} Week ก่อน</th><th class="g hot">ต้องทำเพิ่มใน W${A.w}<br><small style="font-weight:400">ให้เท่า W${PW?PW.w:"-"} ทั้ง Week</small></th></tr>`;
+  const sep=(t)=>`<tr><td colspan="${wk.length+6}" class="l mut" style="background:var(--surface2);font-weight:600">${t}</td></tr>`;
   wMulti.innerHTML=`<thead>${head}</thead><tbody>${row("Total","",filteredShops(false),"")}${sep("Region")}${REGIONS.map(r=>row(r,r,base.filter(s=>s.r===r))).join("")}${sep("Area")}${areas.map(a=>{const l=ab.filter(s=>s.a===a); return row(esc(a),l[0].r,l);}).join("")}</tbody>`;
   wmSub.textContent=`${key==="c"?"Connect":"Register"} · นับเฉพาะ ${wds.map(d=>TH_D[d]).join(" ")} (${wds.length} วัน) ทุก Week`;
-  wmNote.innerHTML=`ทุก Week นับเฉพาะวันเดียวกับ Week ${A.w} ที่เลือกด้านบน (${wds.map(d=>TH_D[d]).join(" ")}) จึงเทียบกันได้ตรงตัว แม้ Week ล่าสุดจะยังไม่ครบ 7 วัน · แสดงย้อนหลังสูงสุด 6 Week · ตัวหนา = Week ที่สูงสุดของแถว`+(key==="r"&&wds.length<Object.keys(A.days).length?" · Register ไม่นับวันล่าสุดที่ยังไม่มีข้อมูล":"")+` · ใช้ตัวกรอง Region / Area / สาขา / Shop Type ด้านบนร่วมกันได้`;
+  wmNote.innerHTML=`ทุก Week นับเฉพาะวันเดียวกับ Week ${A.w} ที่เลือกด้านบน (${wds.map(d=>TH_D[d]).join(" ")}) จึงเทียบกันได้ตรงตัว แม้ Week ล่าสุดจะยังไม่ครบ 7 วัน · แสดงย้อนหลังสูงสุด 6 Week · <b>ต้องทำเพิ่ม</b> = ยอด Week ก่อนหน้าทั้ง Week (7 วัน) − ยอดที่ Week นี้ทำได้แล้ว พร้อมยอดที่ต้องทำต่อวันในวันที่เหลือของ Week · ตัวหนา = Week ที่สูงสุดของแถว`+(key==="r"&&wds.length<Object.keys(A.days).length?" · Register ไม่นับวันล่าสุดที่ยังไม่มีข้อมูล":"")+` · ใช้ตัวกรอง Region / Area / สาขา / Shop Type ด้านบนร่วมกันได้`;
 }
 function renderWOW(){
   if(st.tab!=="wow") return;
