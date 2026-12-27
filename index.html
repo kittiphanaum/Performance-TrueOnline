@@ -560,7 +560,7 @@ btnReset.onclick=()=>{ st.fxType=null; st.qFx=""; if(window.qFx) qFx.value=""; s
 const KN=()=>st.kpi==="r"?"Register":"Connect";
 const METRIC_HEAD = ()=>`<th class="g">TARGET${st.kpi==="r"?"<br>Register":""}</th><th>Actual${st.kpi==="r"?"<br>Register":""}</th><th>%ACH</th><th>GAP</th>
   <th class="g">Pending<br>Install ${MN} 26</th><th class="g">Pending ${NMN}<br>${MI===11?27:26} (ยกยอด)</th>
-  <th class="g">RR<br>Achieve</th><th>%Ach</th><th>Gap RR</th><th>MOM</th>
+  <th class="g">RR<br>Actual</th><th>%RR<br>ACH</th><th>Gap RR</th><th>MOM</th>
   <th class="g">Data ${KN()}<br>Last Month</th><th>Actual Compare<br>Last Month</th><th class="hot">Average<br>${KN()} / Day</th><th class="g need">${KN()} / Day<br>To Target 100%</th>`;
 function needTxt(m){ if(m.need==null) return "-"; if(m.A>=m.T) return `<span class="pos">ถึงแล้ว</span>`;
   const v=m.need; return `<b>${v<10? v.toFixed(1) : fmt(Math.ceil(v))}</b>`; }
@@ -575,7 +575,7 @@ function ranges(ms){
   const a=ms.map(m=>m.ach).filter(isFinite), r=ms.map(m=>m.rrAch).filter(isFinite);
   return {a0:Math.min(...a),a1:Math.max(...a),r0:Math.min(...r),r1:Math.max(...r)};
 }
-const RANK_LBL={T:"Target",A:"Actual",ach:"%ACH",gap:"GAP",po:"Pending",pn:"Pending ยกยอด",RR:"RR",rrAch:"%Ach RR",gapRR:"Gap RR",mom:"MOM",L:"Last Month",gapL:"Compare LM",avg:"เฉลี่ย/วัน",need:"ต่อวัน To Target"};
+const RANK_LBL={T:"Target",A:"Actual",ach:"%ACH",gap:"GAP",po:"Pending",pn:"Pending ยกยอด",RR:"RR Actual",rrAch:"%RR ACH",gapRR:"Gap RR",mom:"MOM",L:"Last Month",gapL:"Compare LM",avg:"เฉลี่ย/วัน",need:"ต่อวัน To Target"};
 st.sortReg={k:"ach",d:-1}; st.sortArea={k:"ach",d:-1};
 function sortHeadM(){ return METRIC_HEAD().split("</th>").filter(x=>x.trim()).map((h,i)=>h.replace("<th",`<th data-s="${METRIC_KEYS[i]}"`)+"</th>").join(""); }
 function rankRows(rows,s){ // rank 1 = best (highest) on the sorted metric; string sort → rank by %ACH
@@ -676,7 +676,7 @@ function renderStaff(){
   const shown=rows.slice(0,600);
   tStaff.innerHTML=`<thead><tr><th>#</th><th data-s="e">EMP ID</th><th data-s="n" style="text-align:left">NAME</th><th data-s="ty">POSITION</th><th data-s="sn" style="text-align:left">SHOP</th><th data-s="a" style="text-align:left">AREA</th>
     <th class="g" data-s="T">TARGET</th><th data-s="A">Actual${isR?"<br>Register":""}</th><th data-s="ach">%ACH</th><th data-s="gap">GAP</th>
-    <th class="g" data-s="RR">RR<br>Achieve</th><th data-s="rrAch">%RR</th>
+    <th class="g" data-s="RR">RR<br>Actual</th><th data-s="rrAch">%RR<br>ACH</th>
     <th class="g" data-s="L">Last<br>Month</th><th data-s="mom">MOM</th><th class="hot" data-s="avg">Avg<br>/ Day</th>
     <th class="g" data-s="reg">Total<br>Register</th><th class="g" data-s="po">Pending Register<br>${MN} 26</th><th data-s="pn">Pending Register<br>${NMN} ${MI===11?27:26} (ยกยอด)</th></tr></thead><tbody>${
     shown.map((x,i)=>`<tr><td class="c rank">${i+1}</td><td class="c mut">${x.p.e}</td><td class="l name">${esc(x.p.n)}</td><td class="c"><span class="badge">${esc(x.p.ty)}</span></td><td class="l">${esc(x.p.sn)}</td><td class="l">${esc(x.p.a)}</td>
